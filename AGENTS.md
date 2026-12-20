@@ -36,14 +36,18 @@ Chatbot konsultasi hukum (fokus hukum Indonesia). Backend Node.js + Express (ES 
 
 - Jangan menambahkan trailer `Co-Authored-By` (termasuk `Co-Authored-By: Claude ...`) atau atribusi AI lain di pesan commit maupun deskripsi PR.
 
-## Database rule (owner, 2026-12-20) — no SQLite
+## Database rule (owner, 2026-12-20) — a real database server, never a file DB
 
-- **No SQLite anywhere**: not in the app, local dev, tests or CI/CD. Use **PostgreSQL on the Alpine image** in Docker
-  (pinned, e.g. `postgres:18.7-alpine3.23`), or SQL Server in Docker when a project needs it (Microsoft only ships SQL Server
-  images on Ubuntu — there is no Alpine variant; pin the tag, e.g. `mcr.microsoft.com/mssql/server:2022-CU..-ubuntu-22.04`).
+- **Always a real database server, never a file database**: no SQLite (nor PGlite, LiteDB, Access, JSON/CSV files used as a
+  database) in the app, local dev, tests or CI/CD. Allowed, as a server in Docker with a pinned tag:
+  - **PostgreSQL on Alpine** (e.g. `postgres:18.7-alpine3.23`) — the default for new projects.
+  - **MariaDB** (preferred over MySQL because it is fully open source; official image e.g. `mariadb:12.3.4-noble` (LTS) — the
+    official images are Ubuntu/UBI only, there is no Alpine variant) or MySQL when a project or host already needs it.
+  - **SQL Server** when a project needs it (Microsoft only ships SQL Server images on Ubuntu — no Alpine variant; pin the tag,
+    e.g. `mcr.microsoft.com/mssql/server:2022-CU..-ubuntu-22.04`).
 - Copy the Docker pattern from `D:\SC\Microtech\Hanjin\HAMS\infra` (one compose per environment: localhost / sit / uat / production):
   DB data on a **bind mount** next to the compose file (`./postgres-data:/var/lib/postgresql/data`; PostgreSQL 18+ images: mount the
   parent `/var/lib/postgresql`) so the database survives `docker compose down` / container recreation; `pg_isready` healthcheck;
-  internal network only (no public DB port in production); `restart: unless-stopped`; `stop_grace_period`; json-file log rotation.
-- CI runs the tests against the same PostgreSQL Alpine image (service container). Existing SQLite code in this repo is legacy:
+  internal network only (no public DB port in production); `restart: unless-stopped`; `stop_grace_period`; json-file log rotation. MariaDB/MySQL: `./mariadb-data:/var/lib/mysql`, healthcheck `healthcheck.sh --connect --innodb_initialized`.
+- CI runs the tests against the same database image (PostgreSQL Alpine / MariaDB / SQL Server) (service container). Existing SQLite code in this repo is legacy:
   move it to PostgreSQL when you touch it, never add more.
