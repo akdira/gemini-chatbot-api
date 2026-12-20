@@ -35,3 +35,15 @@ Chatbot konsultasi hukum (fokus hukum Indonesia). Backend Node.js + Express (ES 
 ## Git
 
 - Jangan menambahkan trailer `Co-Authored-By` (termasuk `Co-Authored-By: Claude ...`) atau atribusi AI lain di pesan commit maupun deskripsi PR.
+
+## Database rule (owner, 2026-12-20) — no SQLite
+
+- **No SQLite anywhere**: not in the app, local dev, tests or CI/CD. Use **PostgreSQL on the Alpine image** in Docker
+  (pinned, e.g. `postgres:18.7-alpine3.23`), or SQL Server in Docker when a project needs it (Microsoft only ships SQL Server
+  images on Ubuntu — there is no Alpine variant; pin the tag, e.g. `mcr.microsoft.com/mssql/server:2022-CU..-ubuntu-22.04`).
+- Copy the Docker pattern from `D:\SC\Microtech\Hanjin\HAMS\infra` (one compose per environment: localhost / sit / uat / production):
+  DB data on a **bind mount** next to the compose file (`./postgres-data:/var/lib/postgresql/data`; PostgreSQL 18+ images: mount the
+  parent `/var/lib/postgresql`) so the database survives `docker compose down` / container recreation; `pg_isready` healthcheck;
+  internal network only (no public DB port in production); `restart: unless-stopped`; `stop_grace_period`; json-file log rotation.
+- CI runs the tests against the same PostgreSQL Alpine image (service container). Existing SQLite code in this repo is legacy:
+  move it to PostgreSQL when you touch it, never add more.
